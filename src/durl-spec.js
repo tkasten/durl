@@ -86,6 +86,59 @@ describe('Durl', function() {
       expect(location.href).to.include('durl=new');
     });
   });
+
+  describe('#setDURLFromConsumer', function() {
+    let replacements;
+
+    beforeEach(function() {
+      replacements = [];
+      window.location.replace = url => replacements.push(url);
+    });
+
+    [
+      'https://localhost/admin/tablets/123',
+      'https://localhost/admin/tablets/123?referrer_params[durl]=%2Fadmin%2Ftablets',
+      'https://localhost/admin/tablets/123?referrer_params[name]=Tablet%201',
+      'https://localhost/admin/tablets/123?referrer_params[name]=~Tablet%2A',
+      'https://localhost/admin/tablets?durl=%2Fadmin%2Ftablets',
+      'https://localhost/admin/tablets/123#?durl=%2Fadmin%2Ftablets'
+    ].forEach(href => {
+      it('does not reload an echoed URL: ' + href, function() {
+        window.location.href = href;
+        const durl = makeDurl(pmb);
+        durl.setDURLFromConsumer(Durl.stripDeepUrl(href, durl.deep_url_var_name));
+        expect(replacements).to.deep.equal([]);
+      });
+    });
+
+    it('uses the configured deep URL parameter when comparing URLs', function() {
+      window.location.href = 'https://localhost/admin/tablets?deeplink=%2Fadmin%2Ftablets';
+      const durl = new Durl({ postMassage: pmb, deep_url_var_name: 'deeplink' });
+      durl.setDURLFromConsumer('https://localhost/admin/tablets');
+      expect(replacements).to.deep.equal([]);
+    });
+
+    it('decodes an unchanged relative URL before comparing it', function() {
+      window.location.href = 'https://localhost/admin/tablets/123?referrer_params[page]=2';
+      makeDurl(pmb).setDURLFromConsumer('%2Fadmin%2Ftablets%2F123%3Freferrer_params%5Bpage%5D%3D2');
+      expect(replacements).to.deep.equal([]);
+    });
+
+    [
+      'https://localhost/admin/tablets/456',
+      'https://localhost/admin/tablets/123?referrer_params[page]=3',
+      '/admin/tablets/456',
+      '%2Fadmin%2Ftablets%2F456',
+      'https://localhost/admin/tablets/123#usage'
+    ].forEach(target => {
+      it('still navigates to a different URL: ' + target, function() {
+        window.location.href = 'https://localhost/admin/tablets/123?referrer_params[page]=2';
+        makeDurl(pmb).setDURLFromConsumer(target);
+        const expected = target.startsWith('%2F') ? decodeURIComponent(target) : target;
+        expect(replacements).to.deep.equal([expected]);
+      });
+    });
+  });
 });
 
 describe('Durl.stripDeepUrl', function() {
