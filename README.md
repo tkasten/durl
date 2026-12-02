@@ -1,6 +1,10 @@
 # durl
 DURL keeps your i-frame's Deep URL stored in the hash fragment of your parent page
 
+Consumer updates are compared using normalized URLs with the configured deep-URL
+parameter removed. Echoed URLs with equivalent query encoding do not reload the
+iframe; changes to the path, other query values, or fragment still navigate.
+
 ```                                                                                        
                          `-/+ooyyso/.                                                   
                     `-+hmNMMMMMMMMMMN/      ______   _____  _____  _______     _____    
@@ -47,4 +51,10 @@ hNMMMMMMMMMMMMMMMMMMMM+:m+.dMMMMMds+    .``-` :shdyoss++-`
        :ydhyss+omMMMMMMMd`  ::     `NMMMMMM+ :d/` 
      `ym+.`     .sMMMMMMMh`         yMMMMMMh  /Ndo
     `hd-          oNNMMMMM+         :MMMMMMh   oy+
+```
+
+## Development
+
+```sh
+docker build -t durl . && docker run --rm durl
 ```
